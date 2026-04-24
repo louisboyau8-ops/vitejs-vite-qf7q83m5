@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stackbitz - Suivi Rugby</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e2937);
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            background: rgba(15, 23, 42, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+            overflow: hidden;
+        }
+        header {
+            background: #0ea5e9;
+            padding: 25px 40px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .main { padding: 40px; }
+        .form {
+            background: #1e2937;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 40px;
+        }
+        .form h2 {
+            margin-bottom: 20px;
+            font-size: 22px;
+            color: #0ea5e9;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+        }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #e0f2fe;
+        }
+        input {
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: none;
+            background: #334155;
+            color: white;
+            font-size: 16px;
+        }
+        input:focus { outline: 3px solid #0ea5e9; }
+        button {
+            padding: 14px 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button.primary {
+            background: #0ea5e9;
+            color: white;
+        }
+        button.primary:hover {
+            background: #0284c8;
+            transform: translateY(-2px);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1e2937;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 40px;
+        }
+        th, td {
+            padding: 14px 18px;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+            font-size: 15px;
+        }
+        th {
+            background: #0f172a;
+            font-weight: 600;
+            color: #e0f2fe;
+            white-space: nowrap;
+        }
+        .table-wrapper { overflow-x: auto; border-radius: 16px; }
+        .chart-container {
+            position: relative;
+            height: 520px;
+            background: #1e2937;
+            border-radius: 16px;
+            padding: 30px;
+        }
+        .chart-header {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+        .comparison-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #67e8f9;
+        }
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding: 15px;
+            background: #0f172a;
+            border-radius: 12px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        .checkbox-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #0ea5e9;
+        }
+        .match-selector { border: 2px solid #0ea5e9; border-radius: 12px; }
+        .actions { display: flex; gap: 15px; justify-content: center; margin-top: 30px; }
+        .empty { text-align: center; padding: 60px 20px; color: #64748b; font-size: 18px; }
+        .footer { text-align: center; padding: 20px; color: #64748b; font-size: 14px; }
+        .group-title {
+            grid-column: 1 / -1;
+            font-size: 18px;
+            font-weight: 700;
+            color: #67e8f9;
+            margin: 10px 0 5px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #0ea5e9;
+        }
+        .edit-mode { background: #10b981 !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏉 Stackbitz</h1>
+            <span style="font-size: 22px; opacity: 0.9;">Suivi complet des stats rugby</span>
+        </header>
+
+        <div class="main">
+            <div class="form">
+                <h2 id="formTitle">➕ Ajouter un match</h2>
+                
+                <div style="margin-bottom:20px;">
+                    <label style="display:block; margin-bottom:8px; font-weight:600;">Date du match</label>
+                    <input type="date" id="dateInput" value="2026-04-24" style="width:100%; max-width:280px;">
+                </div>
+
+                <div style="margin-bottom:25px;">
+                    <label style="display:block; margin-bottom:8px; font-weight:600;">Adversaire</label>
+                    <input type="text" id="adversaireInput" placeholder="ex: Stade Toulousain, Racing 92..." style="width:100%; max-width:420px;">
+                </div>
+
+                <div class="stats-grid">
+                    <div class="group-title">🔥 ATTAQUE</div>
+                    <div class="input-group"><label>Passes réussies</label><input type="number" id="passesReussites" min="0" value="0"></div>
+                    <div class="input-group"><label>Passes loupées</label><input type="number" id="passesLoupees" min="0" value="0"></div>
+                    <div class="input-group"><label>Passes en avant</label><input type="number" id="passesEnAvant" min="0" value="0"></div>
+                    <div class="input-group"><label>Passes après contact</label><input type="number" id="passesApresContact" min="0" value="0"></div>
+                    <div class="input-group"><label>Jeu au pied réussis</label><input type="number" id="jeuAuPiedReussis" min="0" value="0"></div>
+                    <div class="input-group"><label>Jeu au pied loupés</label><input type="number" id="jeuAuPiedLoupes" min="0" value="0"></div>
+                    <div class="input-group"><label>Touches offensives réussies</label><input type="number" id="touchesOffensivesReussies" min="0" value="0"></div>
+                    <div class="input-group"><label>Touches offensives loupées</label><input type="number" id="touchesOffensivesLoupees" min="0" value="0"></div>
+                    <div class="input-group"><label>Rucks réussis</label><input type="number" id="rucksReussis" min="0" value="0"></div>
+                    <div class="input-group"><label>Rucks perdus</label><input type="number" id="rucksPerdus" min="0" value="0"></div>
+
+                    <div class="group-title">🛡️ DÉFENSE</div>
+                    <div class="input-group"><label>Plaquages réussis</label><input type="number" id="plaquagesReussis" min="0" value="0"></div>
+                    <div class="input-group"><label>Plaquages loupés</label><input type="number" id="plaquagesLoupes" min="0" value="0"></div>
+                    <div class="input-group"><label>Touches défensives gagnées</label><input type="number" id="touchesDefensivesGagnees" min="0" value="0"></div>
+                    <div class="input-group"><label>Rucks défensifs récupérés</label><input type="number" id="rucksDefensifsRecuperes" min="0" value="0"></div>
+                    <div class="input-group"><label>Nombre de fautes</label><input type="number" id="nombreFautes" min="0" value="0"></div>
+                </div>
+
+                <div style="margin-top:30px; display:flex; gap:15px; justify-content:center; flex-wrap:wrap;">
+                    <button onclick="ajouterOuModifierMatch()" id="addButton" class="primary" style="font-size:18px; padding:16px 50px;">
+                        ✅ Ajouter le match
+                    </button>
+                    <button onclick="annulerModification()" id="cancelButton" style="display:none; background:#64748b; padding:16px 40px; font-size:18px;">
+                        Annuler la modification
+                    </button>
+                </div>
+            </div>
+
+            <h2 style="margin-bottom:15px; font-size:22px;">📋 Historique des matchs</h2>
+            <div class="table-wrapper">
+                <table id="tableMatches">
+                    <thead>
+                        <tr>
+                            <th>Match #</th>
+                            <th>Date</th>
+                            <th>Adversaire</th>
+                            <th>Passes<br>réussies</th>
+                            <th>Passes<br>loupées</th>
+                            <th>Passes<br>en avant</th>
+                            <th>Passes après<br>contact</th>
+                            <th>Plaquages<br>réussis</th>
+                            <th>Plaquages<br>loupés</th>
+                            <th>Touches off.<br>réussies</th>
+                            <th>Touches off.<br>loupées</th>
+                            <th>Rucks<br>réussis</th>
+                            <th>Rucks<br>perdus</th>
+                            <th>Touches déf.<br>gagnées</th>
+                            <th>Rucks déf.<br>récupérés</th>
+                            <th>Jeu au pied<br>réussis</th>
+                            <th>Jeu au pied<br>loupés</th>
+                            <th>Fautes</th>
+                            <th style="width:120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyMatches"></tbody>
+                </table>
+            </div>
+
+            <h2 style="margin:30px 0 15px; font-size:22px;">📈 Graphique de comparaison (minimum 2 stats)</h2>
+            
+            <div class="chart-header">
+                <div>
+                    <div class="comparison-title">🔄 Choisis au moins 2 statistiques à comparer</div>
+                    <div class="checkbox-grid" id="checkboxContainer"></div>
+                </div>
+
+                <div>
+                    <div class="comparison-title">🏟️ Choisis les matchs que tu veux analyser</div>
+                    <div class="checkbox-grid match-selector" id="matchCheckboxContainer" style="max-height: 180px;"></div>
+                    <div style="display:flex; gap:10px; justify-content:center; margin-top:8px;">
+                        <button onclick="selectAllMatches()" style="background:#64748b; padding:8px 20px; font-size:14px; border-radius:8px;">Tout sélectionner</button>
+                        <button onclick="selectNoneMatches()" style="background:#64748b; padding:8px 20px; font-size:14px; border-radius:8px;">Aucun</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button onclick="genererGraphique()" style="background:#10b981; padding:12px 30px; font-size:16px;">📊 Mettre à jour le graphique</button>
+                    <button onclick="resetSelection()" style="background:#64748b; padding:12px 30px; font-size:16px;">Réinitialiser tout</button>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="progressChart"></canvas>
+            </div>
+
+            <div class="actions">
+                <button onclick="effacerTout()" style="background:#ef4444; padding:16px 40px; font-size:18px;">🗑️ Tout effacer</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            Stackbitz Rugby • Version finale • Sauvegarde automatique dans ton navigateur
+        </div>
+    </div>
+
+    <script>
+        const statsConfig = [
+            { key: "passesReussites", label: "Passes réussies", color: "#0ea5e9" },
+            { key: "passesLoupees", label: "Passes loupées", color: "#10b981" },
+            { key: "passesEnAvant", label: "Passes en avant", color: "#f59e0b" },
+            { key: "passesApresContact", label: "Passes après contact", color: "#ec4899" },
+            { key: "plaquagesReussis", label: "Plaquages réussis", color: "#ef4444" },
+            { key: "plaquagesLoupes", label: "Plaquages loupés", color: "#8b5cf6" },
+            { key: "touchesOffensivesReussies", label: "Touches offensives réussies", color: "#ec4899" },
+            { key: "touchesOffensivesLoupees", label: "Touches offensives loupées", color: "#14b8a6" },
+            { key: "rucksReussis", label: "Rucks réussis", color: "#f43f5e" },
+            { key: "rucksPerdus", label: "Rucks perdus", color: "#a78bfa" },
+            { key: "touchesDefensivesGagnees", label: "Touches défensives gagnées", color: "#22d3ee" },
+            { key: "rucksDefensifsRecuperes", label: "Rucks défensifs récupérés", color: "#f97316" },
+            { key: "jeuAuPiedReussis", label: "Jeu au pied réussis", color: "#6366f1" },
+            { key: "jeuAuPiedLoupes", label: "Jeu au pied loupés", color: "#e11d48" },
+            { key: "nombreFautes", label: "Nombre de fautes", color: "#64748b" }
+        ];
+
+        let matches = JSON.parse(localStorage.getItem('stackbitzRugbyMatchesV2')) || [];
+        let chartInstance = null;
+        let editingIndex = -1;
+
+        function sauvegarder() { localStorage.setItem('stackbitzRugbyMatchesV2', JSON.stringify(matches)); }
+        function frenchToISO(frDate) {
+            if (!frDate) return '';
+            const parts = frDate.split('/');
+            return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : '';
+        }
+
+        function rafraichirTableau() {
+            const tbody = document.getElementById('tbodyMatches');
+            tbody.innerHTML = '';
+            if (matches.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="19" class="empty">Aucun match pour le moment.<br>Ajoute ton premier match ci-dessus !</td></tr>`;
+                return;
+            }
+            matches.forEach((match, index) => {
+                const tr = document.createElement('tr');
+                let html = `<td><strong>#${match.numero}</strong></td><td>${match.date}</td><td style="font-weight:500;">${match.adversary || '—'}</td>`;
+                statsConfig.forEach(stat => html += `<td>${match[stat.key] !== undefined ? match[stat.key] : 0}</td>`);
+                html += `<td><button onclick="editerMatch(${index})" style="background:#10b981;color:white;padding:6px 12px;border-radius:8px;font-size:13px;margin-right:4px;">✏️</button><button onclick="supprimerMatch(${index})" style="background:#ef4444;color:white;padding:6px 12px;border-radius:8px;font-size:13px;">✕</button></td>`;
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function genererCheckboxesStats() {
+            const container = document.getElementById('checkboxContainer');
+            container.innerHTML = '';
+            statsConfig.forEach(stat => {
+                const div = document.createElement('div');
+                div.className = 'checkbox-item';
+                div.innerHTML = `<input type="checkbox" value="${stat.key}" id="check_${stat.key}"><label for="check_${stat.key}" style="cursor:pointer;color:#e0f2fe;">${stat.label}</label>`;
+                container.appendChild(div);
+            });
+        }
+
+        function genererCheckboxesMatchs() {
+            const container = document.getElementById('matchCheckboxContainer');
+            container.innerHTML = '';
+            if (matches.length === 0) {
+                container.innerHTML = `<div style="padding:20px;color:#64748b;text-align:center;grid-column:1/-1;">Aucun match disponible</div>`;
+                return;
+            }
+            matches.forEach((match, index) => {
+                const div = document.createElement('div');
+                div.className = 'checkbox-item';
+                div.innerHTML = `<input type="checkbox" value="${index}" id="match_check_${index}" data-index="${index}" checked><label for="match_check_${index}" style="cursor:pointer;color:#e0f2fe;">#${match.numero} — ${match.date} (${match.adversary || '—'})</label>`;
+                container.appendChild(div);
+            });
+        }
+
+        function selectAllMatches() { document.querySelectorAll('#matchCheckboxContainer input[type="checkbox"]').forEach(cb => cb.checked = true); }
+        function selectNoneMatches() { document.querySelectorAll('#matchCheckboxContainer input[type="checkbox"]').forEach(cb => cb.checked = false); }
+
+        function ajouterOuModifierMatch() {
+            const dateInput = document.getElementById('dateInput').value;
+            if (!dateInput) { alert("❌ Veuillez choisir une date !"); return; }
+            const dateFormatee = new Date(dateInput).toLocaleDateString('fr-FR');
+            const adversaire = document.getElementById('adversaireInput').value.trim() || 'Inconnu';
+
+            if (editingIndex >= 0) {
+                const match = matches[editingIndex];
+                match.date = dateFormatee;
+                match.adversary = adversaire;
+                statsConfig.forEach(stat => {
+                    const value = parseFloat(document.getElementById(stat.key).value);
+                    match[stat.key] = isNaN(value) ? 0 : value;
+                });
+                sauvegarder();
+                rafraichirTableau();
+                genererCheckboxesMatchs();
+                genererGraphique();
+                annulerModification();
+                alert("✅ Match modifié avec succès !");
+            } else {
+                const nouveauMatch = { numero: matches.length + 1, date: dateFormatee, adversary: adversaire };
+                statsConfig.forEach(stat => {
+                    const value = parseFloat(document.getElementById(stat.key).value);
+                    nouveauMatch[stat.key] = isNaN(value) ? 0 : value;
+                });
+                matches.push(nouveauMatch);
+                sauvegarder();
+                rafraichirTableau();
+                genererCheckboxesMatchs();
+                genererGraphique();
+                const btn = document.getElementById('addButton');
+                const original = btn.innerHTML;
+                btn.innerHTML = '✅ Match ajouté !';
+                btn.classList.add('edit-mode');
+                setTimeout(() => {
+                    btn.innerHTML = original;
+                    btn.classList.remove('edit-mode');
+                    resetForm();
+                }, 1400);
+            }
+        }
+
+        function editerMatch(index) {
+            editingIndex = index;
+            const match = matches[index];
+            document.getElementById('dateInput').value = frenchToISO(match.date);
+            document.getElementById('adversaireInput').value = match.adversary || '';
+            statsConfig.forEach(stat => document.getElementById(stat.key).value = match[stat.key] !== undefined ? match[stat.key] : 0);
+            document.getElementById('formTitle').innerHTML = `✏️ Modifier le match #${match.numero}`;
+            document.getElementById('addButton').innerHTML = `💾 Enregistrer les modifications`;
+            document.getElementById('cancelButton').style.display = 'inline-block';
+        }
+
+        function annulerModification() {
+            editingIndex = -1;
+            document.getElementById('formTitle').innerHTML = `➕ Ajouter un match`;
+            document.getElementById('addButton').innerHTML = `✅ Ajouter le match`;
+            document.getElementById('cancelButton').style.display = 'none';
+            resetForm();
+        }
+
+        function resetForm() {
+            document.getElementById('dateInput').value = '2026-04-24';
+            document.getElementById('adversaireInput').value = '';
+            statsConfig.forEach(stat => document.getElementById(stat.key).value = 0);
+        }
+
+        function supprimerMatch(index) {
+            if (confirm("Supprimer ce match et toutes ses stats ?")) {
+                if (index === editingIndex) annulerModification();
+                matches.splice(index, 1);
+                matches.forEach((m, i) => m.numero = i + 1);
+                sauvegarder();
+                rafraichirTableau();
+                genererCheckboxesMatchs();
+                genererGraphique();
+            }
+        }
+
+        function effacerTout() {
+            if (confirm("🗑️ Effacer TOUT l'historique ? (irréversible)")) {
+                matches = [];
+                sauvegarder();
+                rafraichirTableau();
+                genererCheckboxesMatchs();
+                if (chartInstance) chartInstance.destroy();
+                resetSelection();
+                annulerModification();
+            }
+        }
+
+        function genererGraphique() {
+            const ctx = document.getElementById('progressChart');
+            const checkedStats = document.querySelectorAll('#checkboxContainer input[type="checkbox"]:checked');
+            const checkedMatchInputs = document.querySelectorAll('#matchCheckboxContainer input[type="checkbox"]:checked');
+
+            if (chartInstance) chartInstance.destroy();
+
+            if (matches.length === 0) {
+                const c = ctx.getContext('2d');
+                c.clearRect(0, 0, ctx.width, ctx.height);
+                c.font = '600 24px Inter';
+                c.fillStyle = '#64748b';
+                c.textAlign = 'center';
+                c.fillText('Ajoute des matchs pour voir la comparaison', ctx.width/2, ctx.height/2);
+                return;
+            }
+
+            if (checkedStats.length < 2) {
+                const c = ctx.getContext('2d');
+                c.clearRect(0, 0, ctx.width, ctx.height);
+                c.font = '600 22px Inter';
+                c.fillStyle = '#f59e0b';
+                c.textAlign = 'center';
+                c.fillText('⚠️ Sélectionne au moins 2 statistiques', ctx.width/2, ctx.height/2 - 30);
+                return;
+            }
+
+            if (checkedMatchInputs.length < 1) {
+                const c = ctx.getContext('2d');
+                c.clearRect(0, 0, ctx.width, ctx.height);
+                c.font = '600 22px Inter';
+                c.fillStyle = '#f59e0b';
+                c.textAlign = 'center';
+                c.fillText('⚠️ Sélectionne au moins 1 match à analyser', ctx.width/2, ctx.height/2 - 30);
+                return;
+            }
+
+            const selectedIndices = Array.from(checkedMatchInputs).map(cb => parseInt(cb.dataset.index));
+            const filteredMatches = matches.filter((_, i) => selectedIndices.includes(i));
+
+            const labels = filteredMatches.map(m => `#${m.numero} — ${m.date} (${m.adversary || '—'})`);
+            const datasets = [];
+
+            checkedStats.forEach(checkbox => {
+                const statKey = checkbox.value;
+                const stat = statsConfig.find(s => s.key === statKey);
+                const dataValues = filteredMatches.map(m => m[statKey] || 0);
+                datasets.push({
+                    label: stat.label,
+                    data: dataValues,
+                    borderColor: stat.color,
+                    backgroundColor: stat.color + '22',
+                    borderWidth: 5,
+                    tension: 0.35,
+                    pointRadius: 6,
+                    pointHoverRadius: 10,
+                    pointBackgroundColor: '#fff',
+                    pointBorderWidth: 3
+                });
+            });
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels: labels, datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'top', labels: { color: '#f1f5f9', font: { size: 14, weight: 600 }, padding: 20 } },
+                        tooltip: { backgroundColor: '#0f172a', titleColor: '#f1f5f9', bodyColor: '#67e8f9', displayColors: true }
+                    },
+                    scales: {
+                        y: { grid: { color: '#334155' }, ticks: { color: '#cbd5e1', font: { size: 14 } } },
+                        x: { grid: { color: '#334155' }, ticks: { color: '#cbd5e1', font: { size: 13 }, maxRotation: 45 } }
+                    }
+                }
+            });
+        }
+
+        function resetSelection() {
+            document.querySelectorAll('#checkboxContainer input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('#matchCheckboxContainer input[type="checkbox"]').forEach(cb => cb.checked = false);
+            if (chartInstance) chartInstance.destroy();
+        }
+
+        window.onload = function() {
+            genererCheckboxesStats();
+            rafraichirTableau();
+            genererCheckboxesMatchs();
+            if (matches.length > 0) {
+                setTimeout(() => {
+                    const statChecks = document.querySelectorAll('#checkboxContainer input[type="checkbox"]');
+                    if (statChecks.length >= 2) {
+                        statChecks[0].checked = true;
+                        statChecks[1].checked = true;
+                    }
+                    genererGraphique();
+                }, 300);
+            }
+        };
+    </script>
+</body>
+</html>
